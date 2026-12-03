@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { daysUntilStart, tripLengthDays } from "../analytics/tripDates";
 import { tripsApi, type NewTrip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -11,7 +12,15 @@ export function NewTripPage() {
   const createTrip = async (trip: NewTrip) => {
     try {
       setError(null);
-      await tripsApi.create(trip);
+      const created = await tripsApi.create(trip);
+      // Track Event: the trip was saved by the API, which the Add trip click alone can't show.
+      window.pendo?.track("trip_created", {
+        tripId: created.id,
+        destination: trip.destination,
+        travelers: trip.travelers,
+        trip_length_days: tripLengthDays(trip.startDate, trip.endDate),
+        days_until_start: daysUntilStart(trip.startDate),
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);
