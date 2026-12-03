@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { tripLengthDays } from "../analytics/tripDates";
 import { tripsApi, type NewTrip, type Trip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -21,6 +22,18 @@ export function EditTripPage() {
     try {
       setError(null);
       await tripsApi.update(tripId, changes);
+      // Track Event: the changes were saved. Compares the loaded trip with the saved changes.
+      const changedFields = trip
+        ? (Object.keys(changes) as (keyof NewTrip)[]).filter((field) => changes[field] !== trip[field])
+        : [];
+      window.pendo?.track("trip_updated", {
+        tripId,
+        changed_fields: changedFields,
+        destination_changed: changedFields.includes("destination"),
+        dates_changed: changedFields.includes("startDate") || changedFields.includes("endDate"),
+        travelers: changes.travelers,
+        trip_length_days: tripLengthDays(changes.startDate, changes.endDate),
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);

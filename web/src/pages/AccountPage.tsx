@@ -19,7 +19,15 @@ export function AccountPage() {
     setSaving(true);
     setMessage(null);
     try {
+      const nameChanged = name.trim() !== user.name;
+      const emailChanged = email.trim() !== user.email;
       updateUser(await usersApi.update(user.id, { name: name.trim(), email: email.trim() }));
+      // Track Event: the profile was saved. Sends only which fields changed, never the values.
+      window.pendo?.track("profile_updated", {
+        name_changed: nameChanged,
+        email_changed: emailChanged,
+        role: user.role,
+      });
       setMessage("Profile saved.");
     } catch (e) {
       setMessage((e as Error).message);
